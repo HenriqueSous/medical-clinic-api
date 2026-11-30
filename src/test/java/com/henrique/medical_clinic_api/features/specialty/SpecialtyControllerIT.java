@@ -1,7 +1,9 @@
 package com.henrique.medical_clinic_api.features.specialty;
 
 import com.henrique.medical_clinic_api.features.util.ContainerIT;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -31,99 +33,107 @@ class SpecialtyControllerIT extends ContainerIT {
         repository.deleteAll();
     }
 
-    @Test
-    void post_createSpecialty_WhenCorrectDataIsProvided() {
-        SpecialtyRequestDTO request = new SpecialtyRequestDTO(
-                "Neurologia",
-                "Descrição Neurologia"
-        );
+    @Nested
+    class Post {
+        private static SpecialtyRequestDTO request;
 
-        client.post()
-                .uri("/specialties")
-                .body(request)
-                .exchange()
+        @BeforeAll
+        public static void setup() {
+            request = new SpecialtyRequestDTO(
+                    "Neurologia",
+                    "Descrição Neurologia"
+            );
+        }
 
-                .expectStatus()
-                .isCreated()
+        @Test
+        void post_createSpecialty_WhenCorrectDataIsProvided() {
+            client.post()
+                    .uri("/specialties")
+                    .body(request)
+                    .exchange()
 
-                .expectBody()
-                .jsonPath("$.name")
-                .isEqualTo(request.name())
-                .jsonPath("$.description")
-                .isEqualTo(request.description())
-                .jsonPath("$.doctors")
-                .isEmpty();
+                    .expectStatus()
+                    .isCreated()
+
+                    .expectBody()
+                    .jsonPath("$.name")
+                    .isEqualTo(request.name())
+                    .jsonPath("$.description")
+                    .isEqualTo(request.description())
+                    .jsonPath("$.doctors")
+                    .isEmpty();
+        }
+
+        @Test
+        void post_ReturnBadRequestException_WhenSpecialtyAlreadyExists() {
+            Specialty entity = specialtyMapper.toEntity(request);
+            repository.save(entity);
+
+            SpecialtyRequestDTO request = new SpecialtyRequestDTO(
+                    entity.getName(),
+                    entity.getDescription()
+            );
+
+            client.post()
+                    .uri("/specialties")
+                    .body(request)
+                    .exchange()
+
+                    .expectStatus()
+                    .isEqualTo(HttpStatus.CONFLICT);
+        }
+
+        @ParameterizedTest
+        @CsvSource(
+                value = {
+                        ";Descrição Neurologia",
+                        "Neurologia;",
+                        ";",
+                        "'';Descrição Neurologia",
+                        "Neurologia;''",
+                        "'';''"
+                },
+                delimiter = ';'
+        )
+        void post_ReturnBadRequestException_WhenDataIsNotProvidedCorrectly(String name, String description) {
+            ObjectNode jsonNode = new ObjectMapper().createObjectNode();
+            jsonNode.put("name", name);
+            jsonNode.put("description", description);
+
+            client.post()
+                    .uri("/specialties")
+                    .body(jsonNode)
+                    .exchange()
+
+                    .expectStatus()
+                    .isBadRequest();
+        }
     }
 
-    @Test
-    void post_ReturnBadRequestException_WhenSpecialtyAlreadyExists() {
-        Specialty entity = specialtyMapper.toEntity(new SpecialtyRequestDTO(
-                "Neurologia",
-                "Descrição Neurologia"
-        ));
-        repository.save(entity);
+    @Nested
+    class Get {
+        @Test
+        void get_ReturnsSpecialty_WhenIdIsFound() {
+            Specialty entity = specialtyMapper.toEntity(new SpecialtyRequestDTO(
+                    "Neurologia",
+                    "Descrição Neurologia"
+            ));
 
-        SpecialtyRequestDTO request = new SpecialtyRequestDTO(
-                entity.getName(),
-                entity.getDescription()
-        );
+            repository.save(entity);
 
-        client.post()
-                .uri("/specialties")
-                .body(request)
-                .exchange()
+            client.get()
+                    .uri("/specialties/{id}", 1)
+                    .exchange()
+                    .expectStatus()
+                    .isOk()
 
-                .expectStatus()
-                .isEqualTo(HttpStatus.CONFLICT);
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-            value = {
-                    ";Descrição Neurologia",
-                    "Neurologia;",
-                    ";",
-                    "'';Descrição Neurologia",
-                    "Neurologia;''",
-                    "'';''"
-            },
-            delimiter = ';'
-    )
-    void post_ReturnBadRequestException_WhenDataIsNotProvidedCorrectly(String name, String description) {
-        ObjectNode jsonNode = new ObjectMapper().createObjectNode();
-        jsonNode.put("name", name);
-        jsonNode.put("description", description);
-
-        client.post()
-                .uri("/specialties")
-                .body(jsonNode)
-                .exchange()
-
-                .expectStatus()
-                .isBadRequest();
-    }
-
-    @Test
-    void get_ReturnsSpecialty_WhenIdIsFound() {
-        Specialty entity = specialtyMapper.toEntity(new SpecialtyRequestDTO(
-                "Neurologia",
-                "Descrição Neurologia"
-        ));
-
-        repository.save(entity);
-
-        client.get()
-                .uri("/specialties/{id}", 1)
-                .exchange()
-                .expectStatus()
-                .isOk()
-
-                .expectBody()
-                .jsonPath("$.name")
-                .isEqualTo(entity.getName())
-                .jsonPath("$.description")
-                .isEqualTo(entity.getDescription())
-                .jsonPath("$.doctors")
-                .isEmpty();
+                    .expectBody()
+                    .jsonPath("$.name")
+                    .isEqualTo(entity.getName())
+                    .jsonPath("$.description")
+                    .isEqualTo(entity.getDescription())
+                    .jsonPath("$.doctors")
+                    .isEmpty();
+        }
     }
 }
