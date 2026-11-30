@@ -111,15 +111,16 @@ class SpecialtyControllerIT extends ContainerIT {
     }
 
     @Nested
-    class Get {
+    class GetById {
+
         @Test
-        void get_ReturnsSpecialty_WhenIdIsFound() {
-            Specialty entity = specialtyMapper.toEntity(new SpecialtyRequestDTO(
+        void getById_ReturnsSpecialty_WhenIdIsFound() {
+            SpecialtyRequestDTO request = new SpecialtyRequestDTO(
                     "Neurologia",
                     "Descrição Neurologia"
-            ));
+            );
 
-            repository.save(entity);
+            repository.save(specialtyMapper.toEntity(request));
 
             client.get()
                     .uri("/specialties/{id}", 1)
@@ -129,11 +130,20 @@ class SpecialtyControllerIT extends ContainerIT {
 
                     .expectBody()
                     .jsonPath("$.name")
-                    .isEqualTo(entity.getName())
+                    .isEqualTo(request.name())
                     .jsonPath("$.description")
-                    .isEqualTo(entity.getDescription())
+                    .isEqualTo(request.description())
                     .jsonPath("$.doctors")
                     .isEmpty();
+        }
+
+        @Test
+        void getById_ThrowsResourceNotFoundException_WhenIdIsNotFound() {
+            client.get()
+                    .uri("/specialties/{id}", 99)
+                    .exchange()
+                    .expectStatus()
+                    .isNotFound();
         }
     }
 }
