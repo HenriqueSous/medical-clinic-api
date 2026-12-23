@@ -5,7 +5,6 @@ import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 public abstract class ContainerIT {
-
     @ServiceConnection
     private static final MySQLContainer CONTAINER = new MySQLContainer(DockerImageName.parse("mysql:8.0"));
 

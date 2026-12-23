@@ -57,10 +57,8 @@ class SpecialtyControllerIT extends ContainerIT {
 
                     .expectBody()
                     .jsonPath("$.name")
-                    .isEqualTo(request.name())
-                    .jsonPath("$.description")
-                    .isEqualTo(request.description())
-                    .jsonPath("$.doctors")
+                    .isEqualTo(request.name()).jsonPath("$.description")
+                    .isEqualTo(request.description()).jsonPath("$.doctors")
                     .isEmpty();
         }
 
@@ -129,10 +127,8 @@ class SpecialtyControllerIT extends ContainerIT {
                     .isOk()
 
                     .expectBody()
-                    .jsonPath("$.name")
-                    .isEqualTo(request.name())
-                    .jsonPath("$.description")
-                    .isEqualTo(request.description())
+                    .jsonPath("$.name").isEqualTo(request.name())
+                    .jsonPath("$.description").isEqualTo(request.description())
                     .jsonPath("$.doctors")
                     .isEmpty();
         }
@@ -144,6 +140,22 @@ class SpecialtyControllerIT extends ContainerIT {
                     .exchange()
                     .expectStatus()
                     .isNotFound();
+        }
+    }
+
+    @Nested
+    class Get {
+
+        @Test
+        void get_ReturnAllSpecialties_WhenRequest() {
+            client.get()
+                    .uri("/specialties")
+                    .exchange()
+                    .expectStatus()
+                    .isOk()
+
+                    .expectBody()
+                    .jsonPath("$.size").isEqualTo(3);
         }
     }
 }
